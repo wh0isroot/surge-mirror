@@ -1,0 +1,12 @@
+.DS_Store
+*.zip
+*.pem
+*.crt
+*.key
+*.p12
+*.conf
+*.dconf
+*.sgmodule
+!PackageMirror.sgmodule
+.env
+node_modules/

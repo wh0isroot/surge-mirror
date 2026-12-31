@@ -1,0 +1,231 @@
+#!arguments=domain:mirror.home.arpa,http:1,https:0,source:https://raw.githubusercontent.com/wh0isroot/surge-mirror/main/PackageMirror.sgmodule
+;/*
+# PackageMirror · 中国大陆软件包镜像
+# domain 填内网域名。http 和 https 分别控制原站透明换源，1 开 0 关。HTTPS 需要信任 Surge CA。
+# 在线安装请保留 source 默认值。离线放入配置目录后可填 PackageMirror.sgmodule。
+# 入口默认返回 302，/proxy/ 前缀直接转发。只处理公开下载。
+# Generated from PackageMirror.js by node tools/build.js.
+
+[General]
+always-raw-tcp-hosts = %INSERT% -{{{domain}}}:80, -{{{domain}}}:443
+force-http-engine-hosts = %APPEND% {{{domain}}}
+
+[MITM]
+#!REQUIREMENT {{{https}}}!=1 hostname = %APPEND% {{{domain}}}
+#!REQUIREMENT {{{https}}}==1 hostname = %APPEND% {{{domain}}}, registry.npmjs.org, registry.npmjs.com, registry.yarnpkg.com, nodejs.org, pypi.org, pypi.python.org, files.pythonhosted.org, repo.anaconda.com, conda.anaconda.org, proxy.golang.org, go.dev, dl.google.com, index.crates.io, static.crates.io, crates.io, static.rust-lang.org, formulae.brew.sh, ghcr.io, packages.macports.org, distfiles.macports.org, repo.maven.apache.org, repo1.maven.org, maven.google.com, plugins.gradle.org, services.gradle.org, downloads.gradle.org, pub.dev, pub.dartlang.org, api.nuget.org, repo.packagist.org, rubygems.org, index.rubygems.org, cran.r-project.org, cloud.r-project.org, cran.rstudio.com, bioconductor.org, cpan.metacpan.org, www.cpan.org, cpan.org, hackage.haskell.org, hackage-content.haskell.org, elpa.gnu.org, elpa.nongnu.org, melpa.org, stable.melpa.org, mirror.ctan.org, mirrors.ctan.org, deb.debian.org, ftp.debian.org, security.debian.org, archive.ubuntu.com, security.ubuntu.com, us.archive.ubuntu.com, ports.ubuntu.com, old-releases.ubuntu.com, dl-cdn.alpinelinux.org, dl-1.alpinelinux.org, dl-2.alpinelinux.org, geo.mirror.pkgbuild.com, http.kali.org, kali.download, mirror.stream.centos.org, dl.rockylinux.org, download.fedoraproject.org, dl.fedoraproject.org, download.opensuse.org, raspbian.raspberrypi.org, archive.raspbian.org, archive.raspberrypi.com, archive.raspberrypi.org, downloads.openwrt.org, download.proxmox.com, download.docker.com, pkgs.k8s.io, packages.ros.org, apt.llvm.org, packages.termux.dev, repo.msys2.org, mirror.msys2.org, pkg.freebsd.org, cache.nixos.org, channels.nixos.org
+
+[Script]
+pkg-cn-gateway = type=http-request,pattern=^https?://\Q{{{domain}}}\E(?::[0-9]+)?/,script-path={{{source}}},engine=jsc,argument=gateway:{{{domain}}}
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-npm = type=http-request,pattern=^http://(?:registry\.npmjs\.org|registry\.npmjs\.com|registry\.yarnpkg\.com)(?::80)?/(?:(?:@|%40)[\w.-]+(?:/|%2[fF]))?[\w~][\w.~+-]*(?:/(?:-/[\w.~+-]+\.tgz|[\w.+~-]+))?/?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-npm = type=http-request,pattern=^https://(?:registry\.npmjs\.org|registry\.npmjs\.com|registry\.yarnpkg\.com)(?::443)?/(?:(?:@|%40)[\w.-]+(?:/|%2[fF]))?[\w~][\w.~+-]*(?:/(?:-/[\w.~+-]+\.tgz|[\w.+~-]+))?/?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-node = type=http-request,pattern=^http://(?:nodejs\.org)(?::80)?/(?:dist|download/release)/(index\.(?:json|tab)|(?:v\d[\w.+-]*|latest[\w.-]*)/.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-node = type=http-request,pattern=^https://(?:nodejs\.org)(?::443)?/(?:dist|download/release)/(index\.(?:json|tab)|(?:v\d[\w.+-]*|latest[\w.-]*)/.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-pypi = type=http-request,pattern=^http://(?:pypi\.org|pypi\.python\.org)(?::80)?/simple(/[\w.-]+)?/?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-pypi = type=http-request,pattern=^https://(?:pypi\.org|pypi\.python\.org)(?::443)?/simple(/[\w.-]+)?/?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-python-files = type=http-request,pattern=^http://(?:files\.pythonhosted\.org|pypi\.org|pypi\.python\.org)(?::80)?/packages/(?!.*\.metadata$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-python-files = type=http-request,pattern=^https://(?:files\.pythonhosted\.org|pypi\.org|pypi\.python\.org)(?::443)?/packages/(?!.*\.metadata$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-conda = type=http-request,pattern=^http://(?:repo\.anaconda\.com)(?::80)?/pkgs/(?:main|r|msys2)/(?:noarch|(?:linux|osx|win)-[\w-]+)/(?:repodata\.json(?:\.bz2|\.zst)?|current_repodata\.json(?:\.bz2)?|[^/]+\.(?:conda|tar\.bz2))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-conda = type=http-request,pattern=^https://(?:repo\.anaconda\.com)(?::443)?/pkgs/(?:main|r|msys2)/(?:noarch|(?:linux|osx|win)-[\w-]+)/(?:repodata\.json(?:\.bz2|\.zst)?|current_repodata\.json(?:\.bz2)?|[^/]+\.(?:conda|tar\.bz2))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-conda-cloud = type=http-request,pattern=^http://(?:conda\.anaconda\.org)(?::80)?/(?:conda-forge|bioconda|pytorch)/(?:noarch|(?:linux|osx|win)-[\w-]+)/(?:repodata\.json(?:\.bz2|\.zst)?|current_repodata\.json(?:\.bz2)?|[^/]+\.(?:conda|tar\.bz2))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-conda-cloud = type=http-request,pattern=^https://(?:conda\.anaconda\.org)(?::443)?/(?:conda-forge|bioconda|pytorch)/(?:noarch|(?:linux|osx|win)-[\w-]+)/(?:repodata\.json(?:\.bz2|\.zst)?|current_repodata\.json(?:\.bz2)?|[^/]+\.(?:conda|tar\.bz2))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-conda-installer = type=http-request,pattern=^http://(?:repo\.anaconda\.com)(?::80)?/(?:miniconda|archive)/[\w.-]+\.(?:sh|pkg|exe)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-conda-installer = type=http-request,pattern=^https://(?:repo\.anaconda\.com)(?::443)?/(?:miniconda|archive)/[\w.-]+\.(?:sh|pkg|exe)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-go = type=http-request,pattern=^http://(?:proxy\.golang\.org)(?::80)?/(?:.+/@(?:latest|v/(?:list|[^/]+\.(?:info|mod|zip)))|sumdb/sum\.golang\.org/(?:supported|latest|(?:lookup|tile)/.+))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-go = type=http-request,pattern=^https://(?:proxy\.golang\.org)(?::443)?/(?:.+/@(?:latest|v/(?:list|[^/]+\.(?:info|mod|zip)))|sumdb/sum\.golang\.org/(?:supported|latest|(?:lookup|tile)/.+))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-go-sdk = type=http-request,pattern=^http://(?:go\.dev|dl\.google\.com)(?::80)?/(?:dl|go)/(go\d[\w.-]+\.(?:tar\.gz|zip|pkg|msi))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-go-sdk = type=http-request,pattern=^https://(?:go\.dev|dl\.google\.com)(?::443)?/(?:dl|go)/(go\d[\w.-]+\.(?:tar\.gz|zip|pkg|msi))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cargo-index = type=http-request,pattern=^http://(?:index\.crates\.io)(?::80)?/(?:[12]|3/[\w-]|[\w-]{2}/[\w-]{2})/[\w-]+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cargo-index = type=http-request,pattern=^https://(?:index\.crates\.io)(?::443)?/(?:[12]|3/[\w-]|[\w-]{2}/[\w-]{2})/[\w-]+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cargo-archive = type=http-request,pattern=^http://(?:static\.crates\.io)(?::80)?/crates/([\w-]+)/\1-([\w.+%-]+)\.crate(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cargo-archive = type=http-request,pattern=^https://(?:static\.crates\.io)(?::443)?/crates/([\w-]+)/\1-([\w.+%-]+)\.crate(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cargo-download = type=http-request,pattern=^http://(?:static\.crates\.io)(?::80)?/crates/([\w-]+/[\w.+%-]+/download)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cargo-download = type=http-request,pattern=^https://(?:static\.crates\.io)(?::443)?/crates/([\w-]+/[\w.+%-]+/download)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cargo-api = type=http-request,pattern=^http://(?:crates\.io)(?::80)?/api/v1/crates/([\w-]+/[\w.+%-]+/download)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cargo-api = type=http-request,pattern=^https://(?:crates\.io)(?::443)?/api/v1/crates/([\w-]+/[\w.+%-]+/download)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-rustup = type=http-request,pattern=^http://(?:static\.rust-lang\.org)(?::80)?/(?:dist|rustup)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-rustup = type=http-request,pattern=^https://(?:static\.rust-lang\.org)(?::443)?/(?:dist|rustup)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-brew-api = type=http-request,pattern=^http://(?:formulae\.brew\.sh)(?::80)?/api/(?:(?:formula|cask)(?:(?:_tap_migrations)?(?:\.jws)?|/[\w@%+.-]+)\.json|internal/(?:packages\.[\w-]+\.jws\.json|executables\.txt))(?:\.gz)?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-brew-api = type=http-request,pattern=^https://(?:formulae\.brew\.sh)(?::443)?/api/(?:(?:formula|cask)(?:(?:_tap_migrations)?(?:\.jws)?|/[\w@%+.-]+)\.json|internal/(?:packages\.[\w-]+\.jws\.json|executables\.txt))(?:\.gz)?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-brew-bottle = type=http-request,pattern=^http://(?:ghcr\.io)(?::80)?/v2/homebrew/core/[\w.-]+(?:/[\w.-]+)?/blobs/sha256:[a-f0-9]{64}(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-brew-bottle = type=http-request,pattern=^https://(?:ghcr\.io)(?::443)?/v2/homebrew/core/[\w.-]+(?:/[\w.-]+)?/blobs/sha256:[a-f0-9]{64}(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-macports-pkg = type=http-request,pattern=^http://(?:packages\.macports\.org)(?::80)?/[^/]+/.+\.tbz2(?:\.rmd160)?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-macports-pkg = type=http-request,pattern=^https://(?:packages\.macports\.org)(?::443)?/[^/]+/.+\.tbz2(?:\.rmd160)?(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-macports-src = type=http-request,pattern=^http://(?:distfiles\.macports\.org)(?::80)?/[^/]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-macports-src = type=http-request,pattern=^https://(?:distfiles\.macports\.org)(?::443)?/[^/]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-maven = type=http-request,pattern=^http://(?:repo\.maven\.apache\.org|repo1\.maven\.org)(?::80)?/maven2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-maven = type=http-request,pattern=^https://(?:repo\.maven\.apache\.org|repo1\.maven\.org)(?::443)?/maven2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-android = type=http-request,pattern=^http://(?:dl\.google\.com)(?::80)?/(?:dl/)?android/maven2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-android = type=http-request,pattern=^https://(?:dl\.google\.com)(?::443)?/(?:dl/)?android/maven2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-google-maven = type=http-request,pattern=^http://(?:maven\.google\.com)(?::80)?/[^/]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-google-maven = type=http-request,pattern=^https://(?:maven\.google\.com)(?::443)?/[^/]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-gradle-plugins = type=http-request,pattern=^http://(?:plugins\.gradle\.org)(?::80)?/m2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-gradle-plugins = type=http-request,pattern=^https://(?:plugins\.gradle\.org)(?::443)?/m2/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-gradle = type=http-request,pattern=^http://(?:services\.gradle\.org|downloads\.gradle\.org)(?::80)?/distributions/(gradle-\d+(?:\.\d+)+-(?:bin|all)\.zip)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-gradle = type=http-request,pattern=^https://(?:services\.gradle\.org|downloads\.gradle\.org)(?::443)?/distributions/(gradle-\d+(?:\.\d+)+-(?:bin|all)\.zip)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-dart = type=http-request,pattern=^http://(?:pub\.dev|pub\.dartlang\.org)(?::80)?/api/(?:packages/\w+(?:/versions/[\w.+-]+)?|archives/[\w.+-]+\.tar\.gz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-dart = type=http-request,pattern=^https://(?:pub\.dev|pub\.dartlang\.org)(?::443)?/api/(?:packages/\w+(?:/versions/[\w.+-]+)?|archives/[\w.+-]+\.tar\.gz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-nuget = type=http-request,pattern=^http://(?:api\.nuget\.org)(?::80)?/v3-flatcontainer/([\w.-]+/(?:index\.json|[\w.+-]+/[\w.+-]+\.nupkg))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-nuget = type=http-request,pattern=^https://(?:api\.nuget\.org)(?::443)?/v3-flatcontainer/([\w.-]+/(?:index\.json|[\w.+-]+/[\w.+-]+\.nupkg))(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-composer = type=http-request,pattern=^http://(?:repo\.packagist\.org)(?::80)?/p2/[\w.-]+/[\w.~-]+\.json(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-composer = type=http-request,pattern=^https://(?:repo\.packagist\.org)(?::443)?/p2/[\w.-]+/[\w.~-]+\.json(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-rubygems = type=http-request,pattern=^http://(?:rubygems\.org|index\.rubygems\.org)(?::80)?/(?:versions|(?:latest_|prerelease_)?specs\.4\.8\.gz|quick/Marshal\.4\.8/[\w.+-]+\.gemspec\.rz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-rubygems = type=http-request,pattern=^https://(?:rubygems\.org|index\.rubygems\.org)(?::443)?/(?:versions|(?:latest_|prerelease_)?specs\.4\.8\.gz|quick/Marshal\.4\.8/[\w.+-]+\.gemspec\.rz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-gems = type=http-request,pattern=^http://(?:rubygems\.org|index\.rubygems\.org)(?::80)?/(?:gems|downloads)/([\w.+-]+\.gem)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-gems = type=http-request,pattern=^https://(?:rubygems\.org|index\.rubygems\.org)(?::443)?/(?:gems|downloads)/([\w.+-]+\.gem)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cran = type=http-request,pattern=^http://(?:cran\.r-project\.org|cloud\.r-project\.org|cran\.rstudio\.com)(?::80)?/(?:src/contrib|bin/(?:macosx|windows)/.+)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cran = type=http-request,pattern=^https://(?:cran\.r-project\.org|cloud\.r-project\.org|cran\.rstudio\.com)(?::443)?/(?:src/contrib|bin/(?:macosx|windows)/.+)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-bioconductor = type=http-request,pattern=^http://(?:bioconductor\.org)(?::80)?/packages/(?:release|devel|\d+\.\d+)/.+/contrib/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-bioconductor = type=http-request,pattern=^https://(?:bioconductor\.org)(?::443)?/packages/(?:release|devel|\d+\.\d+)/.+/contrib/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-cpan = type=http-request,pattern=^http://(?:cpan\.metacpan\.org|www\.cpan\.org|cpan\.org)(?::80)?/(?:authors|modules|indices)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-cpan = type=http-request,pattern=^https://(?:cpan\.metacpan\.org|www\.cpan\.org|cpan\.org)(?::443)?/(?:authors|modules|indices)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-hackage = type=http-request,pattern=^http://(?:hackage\.haskell\.org|hackage-content\.haskell\.org)(?::80)?/(?:0[01]-index\.tar\.gz|(?:root|timestamp|snapshot|mirrors)\.json|package/[\w.+-]+\.tar\.gz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-hackage = type=http-request,pattern=^https://(?:hackage\.haskell\.org|hackage-content\.haskell\.org)(?::443)?/(?:0[01]-index\.tar\.gz|(?:root|timestamp|snapshot|mirrors)\.json|package/[\w.+-]+\.tar\.gz)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-hackage-archive = type=http-request,pattern=^http://(?:hackage\.haskell\.org|hackage-content\.haskell\.org)(?::80)?/package/([\w.+-]+)/\1\.tar\.gz(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-hackage-archive = type=http-request,pattern=^https://(?:hackage\.haskell\.org|hackage-content\.haskell\.org)(?::443)?/package/([\w.+-]+)/\1\.tar\.gz(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-elpa = type=http-request,pattern=^http://(?:elpa\.gnu\.org)(?::80)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-elpa = type=http-request,pattern=^https://(?:elpa\.gnu\.org)(?::443)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-nongnu = type=http-request,pattern=^http://(?:elpa\.nongnu\.org)(?::80)?/nongnu/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-nongnu = type=http-request,pattern=^https://(?:elpa\.nongnu\.org)(?::443)?/nongnu/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-melpa = type=http-request,pattern=^http://(?:melpa\.org)(?::80)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-melpa = type=http-request,pattern=^https://(?:melpa\.org)(?::443)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-melpa-stable = type=http-request,pattern=^http://(?:stable\.melpa\.org)(?::80)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-melpa-stable = type=http-request,pattern=^https://(?:stable\.melpa\.org)(?::443)?/packages/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-ctan = type=http-request,pattern=^http://(?:mirror\.ctan\.org|mirrors\.ctan\.org)(?::80)?/systems/texlive/tlnet/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-ctan = type=http-request,pattern=^https://(?:mirror\.ctan\.org|mirrors\.ctan\.org)(?::443)?/systems/texlive/tlnet/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-debian = type=http-request,pattern=^http://(?:deb\.debian\.org|ftp\.debian\.org)(?::80)?/debian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-debian = type=http-request,pattern=^https://(?:deb\.debian\.org|ftp\.debian\.org)(?::443)?/debian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-debian-security = type=http-request,pattern=^http://(?:deb\.debian\.org|security\.debian\.org)(?::80)?/debian-security/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-debian-security = type=http-request,pattern=^https://(?:deb\.debian\.org|security\.debian\.org)(?::443)?/debian-security/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-ubuntu = type=http-request,pattern=^http://(?:archive\.ubuntu\.com|security\.ubuntu\.com|us\.archive\.ubuntu\.com)(?::80)?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-ubuntu = type=http-request,pattern=^https://(?:archive\.ubuntu\.com|security\.ubuntu\.com|us\.archive\.ubuntu\.com)(?::443)?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-ubuntu-ports = type=http-request,pattern=^http://(?:ports\.ubuntu\.com)(?::80)?/ubuntu-ports/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-ubuntu-ports = type=http-request,pattern=^https://(?:ports\.ubuntu\.com)(?::443)?/ubuntu-ports/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-ubuntu-old = type=http-request,pattern=^http://(?:old-releases\.ubuntu\.com)(?::80)?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-ubuntu-old = type=http-request,pattern=^https://(?:old-releases\.ubuntu\.com)(?::443)?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-alpine = type=http-request,pattern=^http://(?:dl-cdn\.alpinelinux\.org|dl-1\.alpinelinux\.org|dl-2\.alpinelinux\.org)(?::80)?/alpine/(?:v\d+\.\d+|edge|latest-stable)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-alpine = type=http-request,pattern=^https://(?:dl-cdn\.alpinelinux\.org|dl-1\.alpinelinux\.org|dl-2\.alpinelinux\.org)(?::443)?/alpine/(?:v\d+\.\d+|edge|latest-stable)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-arch = type=http-request,pattern=^http://(?:geo\.mirror\.pkgbuild\.com)(?::80)?/(?:core|extra|multilib)(?:-testing|-staging)?/os/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-arch = type=http-request,pattern=^https://(?:geo\.mirror\.pkgbuild\.com)(?::443)?/(?:core|extra|multilib)(?:-testing|-staging)?/os/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-kali = type=http-request,pattern=^http://(?:http\.kali\.org|kali\.download)(?::80)?/kali/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-kali = type=http-request,pattern=^https://(?:http\.kali\.org|kali\.download)(?::443)?/kali/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-centos = type=http-request,pattern=^http://(?:mirror\.stream\.centos\.org)(?::80)?/\d+-stream/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-centos = type=http-request,pattern=^https://(?:mirror\.stream\.centos\.org)(?::443)?/\d+-stream/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-rocky = type=http-request,pattern=^http://(?:dl\.rockylinux\.org)(?::80)?/pub/rocky/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-rocky = type=http-request,pattern=^https://(?:dl\.rockylinux\.org)(?::443)?/pub/rocky/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-fedora = type=http-request,pattern=^http://(?:download\.fedoraproject\.org|dl\.fedoraproject\.org)(?::80)?/pub/fedora/linux/((?:releases|updates|development)/.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-fedora = type=http-request,pattern=^https://(?:download\.fedoraproject\.org|dl\.fedoraproject\.org)(?::443)?/pub/fedora/linux/((?:releases|updates|development)/.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-epel = type=http-request,pattern=^http://(?:download\.fedoraproject\.org|dl\.fedoraproject\.org)(?::80)?/pub/epel/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-epel = type=http-request,pattern=^https://(?:download\.fedoraproject\.org|dl\.fedoraproject\.org)(?::443)?/pub/epel/(.+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-opensuse = type=http-request,pattern=^http://(?:download\.opensuse\.org)(?::80)?/(?:distribution|update|tumbleweed)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-opensuse = type=http-request,pattern=^https://(?:download\.opensuse\.org)(?::443)?/(?:distribution|update|tumbleweed)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-raspbian = type=http-request,pattern=^http://(?:raspbian\.raspberrypi\.org|archive\.raspbian\.org)(?::80)?/raspbian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-raspbian = type=http-request,pattern=^https://(?:raspbian\.raspberrypi\.org|archive\.raspbian\.org)(?::443)?/raspbian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-raspberrypi = type=http-request,pattern=^http://(?:archive\.raspberrypi\.com|archive\.raspberrypi\.org)(?::80)?/debian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-raspberrypi = type=http-request,pattern=^https://(?:archive\.raspberrypi\.com|archive\.raspberrypi\.org)(?::443)?/debian/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-openwrt = type=http-request,pattern=^http://(?:downloads\.openwrt\.org)(?::80)?/(?:releases|snapshots)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-openwrt = type=http-request,pattern=^https://(?:downloads\.openwrt\.org)(?::443)?/(?:releases|snapshots)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-proxmox = type=http-request,pattern=^http://(?:download\.proxmox\.com)(?::80)?/debian/(?:pve|pbs|ceph-[a-z]+)/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-proxmox = type=http-request,pattern=^https://(?:download\.proxmox\.com)(?::443)?/debian/(?:pve|pbs|ceph-[a-z]+)/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-docker-ce = type=http-request,pattern=^http://(?:download\.docker\.com)(?::80)?/linux/(?:ubuntu|debian|centos|fedora|rhel|raspbian)/(?!gpg$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-docker-ce = type=http-request,pattern=^https://(?:download\.docker\.com)(?::443)?/linux/(?:ubuntu|debian|centos|fedora|rhel|raspbian)/(?!gpg$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-kubernetes = type=http-request,pattern=^http://(?:pkgs\.k8s\.io)(?::80)?/core:/stable:/v\d+\.\d+/(?:deb|rpm)/(?!Release\.key$|repodata/repomd\.xml\.key$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-kubernetes = type=http-request,pattern=^https://(?:pkgs\.k8s\.io)(?::443)?/core:/stable:/v\d+\.\d+/(?:deb|rpm)/(?!Release\.key$|repodata/repomd\.xml\.key$).+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-ros = type=http-request,pattern=^http://(?:packages\.ros\.org)(?::80)?/ros2?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-ros = type=http-request,pattern=^https://(?:packages\.ros\.org)(?::443)?/ros2?/ubuntu/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-llvm = type=http-request,pattern=^http://(?:apt\.llvm\.org)(?::80)?/[a-z]+/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-llvm = type=http-request,pattern=^https://(?:apt\.llvm\.org)(?::443)?/[a-z]+/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-termux = type=http-request,pattern=^http://(?:packages\.termux\.dev)(?::80)?/apt/termux-(?:main|root|x11)/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-termux = type=http-request,pattern=^https://(?:packages\.termux\.dev)(?::443)?/apt/termux-(?:main|root|x11)/(?:dists|pool)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-msys2 = type=http-request,pattern=^http://(?:repo\.msys2\.org|mirror\.msys2\.org)(?::80)?/(?:msys|mingw)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-msys2 = type=http-request,pattern=^https://(?:repo\.msys2\.org|mirror\.msys2\.org)(?::443)?/(?:msys|mingw)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-freebsd = type=http-request,pattern=^http://(?:pkg\.freebsd\.org)(?::80)?/FreeBSD:\d+:[\w-]+/(?:latest|quarterly)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-freebsd = type=http-request,pattern=^https://(?:pkg\.freebsd\.org)(?::443)?/FreeBSD:\d+:[\w-]+/(?:latest|quarterly)/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-nix-cache = type=http-request,pattern=^http://(?:cache\.nixos\.org)(?::80)?/(?:nix-cache-info|[a-z0-9]+\.narinfo|nar/[\w.-]+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-nix-cache = type=http-request,pattern=^https://(?:cache\.nixos\.org)(?::443)?/(?:nix-cache-info|[a-z0-9]+\.narinfo|nar/[\w.-]+)(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{http}}}==1 pkg-cn-http-nix-channels = type=http-request,pattern=^http://(?:channels\.nixos\.org)(?::80)?/(?:nixos|nixpkgs)-[\w.-]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+#!REQUIREMENT {{{https}}}==1 pkg-cn-https-nix-channels = type=http-request,pattern=^https://(?:channels\.nixos\.org)(?::443)?/(?:nixos|nixpkgs)-[\w.-]+/.+(?:\?.*)?$,script-path={{{source}}},engine=jsc
+
+# Embedded JavaScript · see PackageMirror.js for the formatted source
+;*/
+;(() => {
+;  const tuna = "https://mirrors.tuna.tsinghua.edu.cn";
+;  const ustc = "https://mirrors.ustc.edu.cn";
+;  const maven = "https://maven.aliyun.com/repository";
+;  const nuget = "https://repo.huaweicloud.com/artifactory/api/nuget/v3/nuget-remote";
+;  const crates = "https://rsproxy.cn/api/v1/crates";
+;  const routes = [];
+;  function add(name, hosts, path, target) { routes.push({ name, hosts: hosts.split(" "), path, target }); }
+;  add("npm", "registry.npmjs.org registry.npmjs.com registry.yarnpkg.com", /^\/(?:(?:@|%40)[\w.-]+(?:\/|%2[fF]))?[\w~][\w.~+-]*(?:\/(?:-\/[\w.~+-]+\.tgz|[\w.+~-]+))?\/?$/, "https://registry.npmmirror.com$&");
+;  add("node", "nodejs.org", /^\/(?:dist|download\/release)\/(index\.(?:json|tab)|(?:v\d[\w.+-]*|latest[\w.-]*)\/.+)$/, tuna + "/nodejs-release/$1");
+;  add("pypi", "pypi.org pypi.python.org", /^\/simple(\/[\w.-]+)?\/?$/, tuna + "/pypi/web/simple$1/");
+;  add("python-files", "files.pythonhosted.org pypi.org pypi.python.org", /^\/packages\/(?!.*\.metadata$).+$/, tuna + "/pypi/web$&");
+;  const condaFile = /\/(?:noarch|(?:linux|osx|win)-[\w-]+)\/(?:repodata\.json(?:\.bz2|\.zst)?|current_repodata\.json(?:\.bz2)?|[^/]+\.(?:conda|tar\.bz2))$/;
+;  add("conda", "repo.anaconda.com", new RegExp("^/pkgs/(?:main|r|msys2)" + condaFile.source), tuna + "/anaconda$&");
+;  add("conda-cloud", "conda.anaconda.org", new RegExp("^/(?:conda-forge|bioconda|pytorch)" + condaFile.source), tuna + "/anaconda/cloud$&");
+;  add("conda-installer", "repo.anaconda.com", /^\/(?:miniconda|archive)\/[\w.-]+\.(?:sh|pkg|exe)$/, tuna + "/anaconda$&");
+;  add("go", "proxy.golang.org", /^\/(?:.+\/@(?:latest|v\/(?:list|[^/]+\.(?:info|mod|zip)))|sumdb\/sum\.golang\.org\/(?:supported|latest|(?:lookup|tile)\/.+))$/, "https://goproxy.cn$&");
+;  add("go-sdk", "go.dev dl.google.com", /^\/(?:dl|go)\/(go\d[\w.-]+\.(?:tar\.gz|zip|pkg|msi))$/, "https://mirrors.aliyun.com/golang/$1");
+;  add("cargo-index", "index.crates.io", /^\/(?:[12]|3\/[\w-]|[\w-]{2}\/[\w-]{2})\/[\w-]+$/, "https://rsproxy.cn/index$&");
+;  add("cargo-archive", "static.crates.io", /^\/crates\/([\w-]+)\/\1-([\w.+%-]+)\.crate$/, crates + "/$1/$2/download");
+;  add("cargo-download", "static.crates.io", /^\/crates\/([\w-]+\/[\w.+%-]+\/download)$/, crates + "/$1");
+;  add("cargo-api", "crates.io", /^\/api\/v1\/crates\/([\w-]+\/[\w.+%-]+\/download)$/, crates + "/$1");
+;  add("rustup", "static.rust-lang.org", /^\/(?:dist|rustup)\/.+$/, "https://rsproxy.cn$&");
+;  add("brew-api", "formulae.brew.sh", /^\/api\/(?:(?:formula|cask)(?:(?:_tap_migrations)?(?:\.jws)?|\/[\w@%+.-]+)\.json|internal\/(?:packages\.[\w-]+\.jws\.json|executables\.txt))(?:\.gz)?$/, ustc + "/homebrew-bottles$&");
+;  add("brew-bottle", "ghcr.io", /^\/v2\/homebrew\/core\/[\w.-]+(?:\/[\w.-]+)?\/blobs\/sha256:[a-f0-9]{64}$/, ustc + "/homebrew-bottles$&");
+;  add("macports-pkg", "packages.macports.org", /^\/[^/]+\/.+\.tbz2(?:\.rmd160)?$/, tuna + "/macports/packages$&");
+;  add("macports-src", "distfiles.macports.org", /^\/[^/]+\/.+$/, tuna + "/macports/distfiles$&");
+;  add("maven", "repo.maven.apache.org repo1.maven.org", /^\/maven2\/(.+)$/, maven + "/central/$1");
+;  add("android", "dl.google.com", /^\/(?:dl\/)?android\/maven2\/(.+)$/, maven + "/google/$1");
+;  add("google-maven", "maven.google.com", /^\/[^/]+\/.+$/, maven + "/google$&");
+;  add("gradle-plugins", "plugins.gradle.org", /^\/m2\/(.+)$/, maven + "/gradle-plugin/$1");
+;  add("gradle", "services.gradle.org downloads.gradle.org", /^\/distributions\/(gradle-\d+(?:\.\d+)+-(?:bin|all)\.zip)$/, "https://mirrors.huaweicloud.com/gradle/$1");
+;  add("dart", "pub.dev pub.dartlang.org", /^\/api\/(?:packages\/\w+(?:\/versions\/[\w.+-]+)?|archives\/[\w.+-]+\.tar\.gz)$/, "https://pub.flutter-io.cn$&");
+;  add("nuget", "api.nuget.org", /^\/v3-flatcontainer\/([\w.-]+\/(?:index\.json|[\w.+-]+\/[\w.+-]+\.nupkg))$/, nuget + "/$1");
+;  add("composer", "repo.packagist.org", /^\/p2\/[\w.-]+\/[\w.~-]+\.json$/, "https://mirrors.cloud.tencent.com/composer$&");
+;  add("rubygems", "rubygems.org index.rubygems.org", /^\/(?:versions|(?:latest_|prerelease_)?specs\.4\.8\.gz|quick\/Marshal\.4\.8\/[\w.+-]+\.gemspec\.rz)$/, tuna + "/rubygems$&");
+;  add("gems", "rubygems.org index.rubygems.org", /^\/(?:gems|downloads)\/([\w.+-]+\.gem)$/, tuna + "/rubygems/gems/$1");
+;  add("cran", "cran.r-project.org cloud.r-project.org cran.rstudio.com", /^\/(?:src\/contrib|bin\/(?:macosx|windows)\/.+)\/.+$/, tuna + "/CRAN$&");
+;  add("bioconductor", "bioconductor.org", /^\/packages\/(?:release|devel|\d+\.\d+)\/.+\/contrib\/.+$/, tuna + "/bioconductor$&");
+;  add("cpan", "cpan.metacpan.org www.cpan.org cpan.org", /^\/(?:authors|modules|indices)\/.+$/, tuna + "/CPAN$&");
+;  add("hackage", "hackage.haskell.org hackage-content.haskell.org", /^\/(?:0[01]-index\.tar\.gz|(?:root|timestamp|snapshot|mirrors)\.json|package\/[\w.+-]+\.tar\.gz)$/, tuna + "/hackage$&");
+;  add("hackage-archive", "hackage.haskell.org hackage-content.haskell.org", /^\/package\/([\w.+-]+)\/\1\.tar\.gz$/, tuna + "/hackage/package/$1.tar.gz");
+;  add("elpa", "elpa.gnu.org", /^\/packages\/(.+)$/, tuna + "/elpa/gnu/$1");
+;  add("nongnu", "elpa.nongnu.org", /^\/nongnu\/(.+)$/, tuna + "/elpa/nongnu/$1");
+;  add("melpa", "melpa.org", /^\/packages\/(.+)$/, tuna + "/elpa/melpa/$1");
+;  add("melpa-stable", "stable.melpa.org", /^\/packages\/(.+)$/, tuna + "/elpa/stable-melpa/$1");
+;  add("ctan", "mirror.ctan.org mirrors.ctan.org", /^\/systems\/texlive\/tlnet\/.+$/, tuna + "/CTAN$&");
+;  add("debian", "deb.debian.org ftp.debian.org", /^\/debian\/(?:dists|pool)\/.+$/, tuna + "$&");
+;  add("debian-security", "deb.debian.org security.debian.org", /^\/debian-security\/(?:dists|pool)\/.+$/, tuna + "$&");
+;  add("ubuntu", "archive.ubuntu.com security.ubuntu.com us.archive.ubuntu.com", /^\/ubuntu\/(?:dists|pool)\/.+$/, tuna + "$&");
+;  add("ubuntu-ports", "ports.ubuntu.com", /^\/ubuntu-ports\/(?:dists|pool)\/.+$/, tuna + "$&");
+;  add("ubuntu-old", "old-releases.ubuntu.com", /^\/ubuntu\/(?:dists|pool)\/.+$/, ustc + "/ubuntu-old-releases$&");
+;  add("alpine", "dl-cdn.alpinelinux.org dl-1.alpinelinux.org dl-2.alpinelinux.org", /^\/alpine\/(?:v\d+\.\d+|edge|latest-stable)\/.+$/, tuna + "$&");
+;  add("arch", "geo.mirror.pkgbuild.com", /^\/(?:core|extra|multilib)(?:-testing|-staging)?\/os\/.+$/, tuna + "/archlinux$&");
+;  add("kali", "http.kali.org kali.download", /^\/kali\/(?:dists|pool)\/.+$/, ustc + "$&");
+;  add("centos", "mirror.stream.centos.org", /^\/\d+-stream\/.+$/, ustc + "/centos-stream$&");
+;  add("rocky", "dl.rockylinux.org", /^\/pub\/rocky\/(.+)$/, ustc + "/rocky/$1");
+;  add("fedora", "download.fedoraproject.org dl.fedoraproject.org", /^\/pub\/fedora\/linux\/((?:releases|updates|development)\/.+)$/, ustc + "/fedora/$1");
+;  add("epel", "download.fedoraproject.org dl.fedoraproject.org", /^\/pub\/epel\/(.+)$/, ustc + "/epel/$1");
+;  add("opensuse", "download.opensuse.org", /^\/(?:distribution|update|tumbleweed)\/.+$/, ustc + "/opensuse$&");
+;  add("raspbian", "raspbian.raspberrypi.org archive.raspbian.org", /^\/raspbian\/(?:dists|pool)\/.+$/, ustc + "/raspbian$&");
+;  add("raspberrypi", "archive.raspberrypi.com archive.raspberrypi.org", /^\/debian\/(?:dists|pool)\/.+$/, ustc + "/raspberrypi$&");
+;  add("openwrt", "downloads.openwrt.org", /^\/(?:releases|snapshots)\/.+$/, ustc + "/openwrt$&");
+;  add("proxmox", "download.proxmox.com", /^\/debian\/(?:pve|pbs|ceph-[a-z]+)\/(?:dists|pool)\/.+$/, ustc + "/proxmox$&");
+;  add("docker-ce", "download.docker.com", /^\/linux\/(?:ubuntu|debian|centos|fedora|rhel|raspbian)\/(?!gpg$).+$/, ustc + "/docker-ce$&");
+;  add("kubernetes", "pkgs.k8s.io", /^\/core:\/stable:\/v\d+\.\d+\/(?:deb|rpm)\/(?!Release\.key$|repodata\/repomd\.xml\.key$).+$/, ustc + "/kubernetes$&");
+;  add("ros", "packages.ros.org", /^\/ros2?\/ubuntu\/(?:dists|pool)\/.+$/, ustc + "$&");
+;  add("llvm", "apt.llvm.org", /^\/[a-z]+\/(?:dists|pool)\/.+$/, tuna + "/llvm-apt$&");
+;  add("termux", "packages.termux.dev", /^\/apt\/termux-(?:main|root|x11)\/(?:dists|pool)\/.+$/, ustc + "/termux$&");
+;  add("msys2", "repo.msys2.org mirror.msys2.org", /^\/(?:msys|mingw)\/.+$/, ustc + "/msys2$&");
+;  add("freebsd", "pkg.freebsd.org", /^\/FreeBSD:\d+:[\w-]+\/(?:latest|quarterly)\/.+$/, ustc + "/freebsd-pkg$&");
+;  add("nix-cache", "cache.nixos.org", /^\/(?:nix-cache-info|[a-z0-9]+\.narinfo|nar\/[\w.-]+)$/, tuna + "/nix-channels/store$&");
+;  add("nix-channels", "channels.nixos.org", /^\/(?:nixos|nixpkgs)-[\w.-]+\/.+$/, tuna + "/nix-channels$&");
+;  const gatewayHost = "mirror.home.arpa";
+;  function validDomain(value) { return typeof value === "string" && value.length <= 253 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(value); }
+;  const aliases = { npm: "registry.npmjs.org", node: "nodejs.org/dist", pypi: "pypi.org", conda: "repo.anaconda.com", "conda-cloud": "conda.anaconda.org", go: "proxy.golang.org", "go-sdk": "go.dev/dl", cargo: "index.crates.io", crates: "static.crates.io/crates", rustup: "static.rust-lang.org", brew: "formulae.brew.sh/api", bottles: "ghcr.io/v2/homebrew/core", maven: "repo.maven.apache.org/maven2", android: "maven.google.com", "gradle-plugins": "plugins.gradle.org/m2", gradle: "services.gradle.org/distributions", pub: "pub.dev", nuget: "api.nuget.org/v3-flatcontainer", composer: "repo.packagist.org", gems: "rubygems.org", cran: "cran.r-project.org", cpan: "cpan.metacpan.org", hackage: "hackage.haskell.org", debian: "deb.debian.org/debian", "debian-security": "security.debian.org/debian-security", ubuntu: "archive.ubuntu.com/ubuntu", "ubuntu-ports": "ports.ubuntu.com/ubuntu-ports", alpine: "dl-cdn.alpinelinux.org/alpine", arch: "geo.mirror.pkgbuild.com", openwrt: "downloads.openwrt.org", proxmox: "download.proxmox.com", docker: "download.docker.com", k8s: "pkgs.k8s.io", nix: "cache.nixos.org", };
+;  function readRequest(request) { if (!request || !/^(GET|HEAD)$/.test(request.method) || !request.headers) return null; const parsed = /^(https?):\/\/([a-z0-9.-]+)(?::(\d+))?(\/[^?#\\\s]*)(\?[^#\s]*)?$/i.exec(request.url); if (!parsed) return null; const [, scheme, authority, port, path, query = ""] = parsed; const host = authority.toLowerCase(); const defaultPort = scheme.toLowerCase() === "https" ? "443" : "80"; if (port && port !== defaultPort) return null; if (query && !query.slice(1).split("&").every(q => /^(?:t|_|cachebust|download|raw)=\d+$/.test(q))) return null; if (/\/\/|\/\.{1,2}(?:\/|$)|%(?!40|2b|3a|7e|2f)|[\x00-\x1f\x7f]/i.test(path)) return null; const headers = {}; for (const field of Object.keys(request.headers)) { const value = request.headers[field]; const key = field.toLowerCase(); if (key === "host" || key === ":authority") { const actual = String(value).toLowerCase(); if (actual !== host && actual !== host + ":" + defaultPort) return null; } if (host === "ghcr.io" && key === "authorization" && value === "Bearer QQ==") continue; if (/authorization|cookie|token|api[-_]?key|auth[-_]?key|signature|credential|secret|password|otp|csrf/i.test(key)) return null; if (/^(transfer-encoding|expect|upgrade)$/.test(key) || (key === "content-length" && String(value) !== "0")) return null; if (/^(accept|accept-encoding|accept-language|cache-control|pragma|user-agent|range|if-range|if-match|if-none-match|if-modified-since|if-unmodified-since)$/.test(key)) { headers[field] = value; } } return { host, path, query, headers }; }
+;  function targetFor({ host, path, query, headers }) { const route = routes.find(r => r.hosts.includes(host) && r.path.test(path)); if (!route || (route.name !== "npm" && /%2f/i.test(path))) return null; const url = path.replace(route.path, route.target) + query; headers.Host = url.split("/")[2]; return { url, headers }; }
+;  function rewrite(request) { const input = readRequest(request); return (input && targetFor(input)) || {}; }
+;  function gateway(request, domain = gatewayHost) { function reply(status, body, extra = {}) { const headers = { "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff", ...extra, }; return { response: { status, headers, body: request.method === "HEAD" ? "" : body } }; } if (!/^(GET|HEAD)$/.test(request.method)) return reply(405, "Read-only\n", { Allow: "GET, HEAD" }); const input = readRequest(request); if (!input || !validDomain(domain) || input.host !== domain.toLowerCase()) { return reply(400, "Invalid or authenticated request\n"); } if (input.path === "/") { return reply(200, [ "软件包镜像 · " + input.host, "", "302 跳转     /npm/lodash", "直接转发     /proxy/npm/lodash", "PyPI 索引    /pypi/simple/requests/", "Go 模块      /go/golang.org/x/mod/@latest", "原站路径     /registry.npmjs.org/lodash", "", "快捷路径", Object.keys(aliases).map(name => "/" + name + "/").join("  "), "", ].join("\n")); } const match = /^\/(proxy\/)?([a-z0-9.-]+)(\/.*)?$/.exec(input.path); if (!match) return reply(404, "Unknown package path\n"); const [, proxy, name, suffix = "/"] = match; const mount = Object.prototype.hasOwnProperty.call(aliases, name) ? aliases[name] : name; const [host, ...prefix] = mount.split("/"); const path = prefix.length ? "/" + prefix.join("/") + suffix : suffix; if (host === "index.crates.io" && path === "/config.json") { return reply(200, JSON.stringify({ dl: crates }), { "Content-Type": "application/json" }); } const target = targetFor({ ...input, host, path: name === "pypi" && path === "/" ? "/simple/" : path }); if (!target) return reply(404, "Unknown package path\n"); return proxy ? target : reply(302, "", { Location: target.url }); }
+;  if (typeof $done === "function") { $done(typeof $argument === "string" && $argument.startsWith("gateway:") ? gateway($request, $argument.slice(8)) : rewrite($request)); } else if (typeof module !== "undefined") { module.exports = { routes, rewrite, gateway, gatewayHost, aliases, validDomain }; }
+;})();
