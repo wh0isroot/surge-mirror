@@ -167,7 +167,20 @@ const aliases = {
   docker: "download.docker.com", k8s: "pkgs.k8s.io", nix: "cache.nixos.org",
 };
 
-function readRequest(request) {
+// Go escapes uppercase module-path and version letters as ! followed by a
+// lowercase letter. The HTTP client may percent-encode that exclamation mark.
+// Validate the complete Go download/lookup path before normalizing just %21.
+function escapedGoPath(path) {
+  const normalized = path.replace(/%21/g, "!");
+  const check = normalized.replace(/%2b/gi, "+").replace(/%7e/gi, "~");
+  const match = /^\/([^@]+)\/@(?:latest|v\/(?:list|([^/]+)\.(?:info|mod|zip)))$/.exec(check) ||
+    /^\/sumdb\/sum\.golang\.org\/lookup\/([^@]+)@([^/]+)$/.exec(check);
+  if (!match || !/^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z][a-z0-9-]*(?:\/(?:[a-z0-9._~-]|![a-z])+)*$/.test(match[1])) return null;
+  if (match[2] && !/^(?:[a-z0-9._+~-]|![a-z])+$/.test(match[2])) return null;
+  return normalized;
+}
+
+function readRequest(request, domain) {
   if (!request || !/^(GET|HEAD)$/.test(request.method) || !request.headers) return null;
 
   // Parse without the browser URL API. Allow only default ports and a short
@@ -179,7 +192,10 @@ function readRequest(request) {
   const defaultPort = scheme.toLowerCase() === "https" ? "443" : "80";
   if (port && port !== defaultPort) return null;
   if (query && !query.slice(1).split("&").every(q => /^(?:t|_|cachebust|download|raw)=\d+$/.test(q))) return null;
-  if (/\/\/|\/\.{1,2}(?:\/|$)|%(?!40|2b|3a|7e|2f)|[\x00-\x1f\x7f]/i.test(path)) return null;
+  if (/\/\/|\/\.{1,2}(?:\/|$)|%(?!40|2b|3a|7e|2f|21)|[\x00-\x1f\x7f]/i.test(path)) return null;
+  // %21 is allowed only in the Go authority or its exact LAN mounts.
+  if (/%21/.test(path) && host !== "proxy.golang.org" &&
+      !(typeof domain === "string" && host === domain.toLowerCase() && /^\/(?:proxy\/)?(?:go|proxy\.golang\.org)\//.test(path))) return null;
 
   // Copy only headers for cache validation, content negotiation and resume.
   const headers = {};
@@ -205,6 +221,11 @@ function readRequest(request) {
 function targetFor({ host, path, query, headers }) {
   const route = routes.find(r => r.hosts.includes(host) && r.path.test(path));
   if (!route || (route.name !== "npm" && /%2f/i.test(path))) return null;
+  if (/%21/.test(path) || (route.name === "go" && /!/.test(path))) {
+    if (route.name !== "go") return null;
+    path = escapedGoPath(path);
+    if (!path) return null;
+  }
   const url = path.replace(route.path, route.target) + query;
   // Surge supplies Host for HTTP/1.1 and synthesizes :authority for HTTP/2.
   // Adding a second Host to an HTTP/2 request makes some mirrors return 400.
@@ -229,7 +250,7 @@ function gateway(request, domain = gatewayHost) {
     return { response: { status, headers, body: request.method === "HEAD" ? "" : body } };
   }
   if (!/^(GET|HEAD)$/.test(request.method)) return reply(405, "Read-only\n", { Allow: "GET, HEAD" });
-  const input = readRequest(request);
+  const input = readRequest(request, domain);
   if (!input || !validDomain(domain) || input.host !== domain.toLowerCase()) {
     return reply(400, "Invalid or authenticated request\n");
   }
