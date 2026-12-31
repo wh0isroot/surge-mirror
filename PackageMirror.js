@@ -189,6 +189,7 @@ function readRequest(request) {
     if (key === "host" || key === ":authority") {
       const actual = String(value).toLowerCase();
       if (actual !== host && actual !== host + ":" + defaultPort) return null;
+      if (key === "host") headers.Host = host;
     }
     // Homebrew sends this fixed anonymous marker to GHCR. Never forward it.
     if (host === "ghcr.io" && key === "authorization" && value === "Bearer QQ==") continue;
@@ -205,7 +206,9 @@ function targetFor({ host, path, query, headers }) {
   const route = routes.find(r => r.hosts.includes(host) && r.path.test(path));
   if (!route || (route.name !== "npm" && /%2f/i.test(path))) return null;
   const url = path.replace(route.path, route.target) + query;
-  headers.Host = url.split("/")[2];
+  // Surge supplies Host for HTTP/1.1 and synthesizes :authority for HTTP/2.
+  // Adding a second Host to an HTTP/2 request makes some mirrors return 400.
+  if (headers.Host) headers.Host = url.split("/")[2];
   return { url, headers };
 }
 

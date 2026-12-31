@@ -145,12 +145,16 @@ for (const [source, target] of samples) {
   covered.add(route.name);
   const mirror = new URL(expected).host;
   assert(!hosts.includes(mirror));
-  assert.deepEqual(packaged(url), { url: expected, headers: { Host: mirror } });
+  assert.deepEqual(packaged(url), { url: expected, headers: {} });
+  assert.deepEqual(packaged(url, undefined, "GET", { Host: new URL(url).host }),
+    { url: expected, headers: { Host: mirror } });
   const redirect = entry("/" + source).response;
   assert.equal(redirect.status, 302, source);
   assert.equal(redirect.headers.Location, expected, source);
   assert.equal(redirect.headers["Cache-Control"], "no-store");
-  assert.deepEqual(entry("/proxy/" + source), { url: expected, headers: { Host: mirror } });
+  assert.deepEqual(entry("/proxy/" + source), { url: expected, headers: {} });
+  assert.deepEqual(entry("/proxy/" + source, "GET", { host: custom }),
+    { url: expected, headers: { Host: mirror } });
   for (const host of route.hosts) {
     const variant = url.replace(new URL(url).host, host);
     for (const [scheme, method] of [["http", "HEAD"], ["https", "GET"]]) {
@@ -204,7 +208,7 @@ for (const header of ["cookie", "AUTHORIZATION", "Proxy-Authorization", "X-API-K
   assert.deepEqual(request(npm, { [header]: "private" }), {}, header);
 }
 assert.deepEqual(request(npm, { Authorization: "Bearer QQ==" }), {});
-assert.deepEqual(request("https://ghcr.io/" + bottle, { Authorization: "Bearer QQ==" }), {
+assert.deepEqual(request("https://ghcr.io/" + bottle, { Host: "ghcr.io", Authorization: "Bearer QQ==" }), {
   url: "https://" + ustc + "homebrew-bottles/" + bottle, headers: { Host: "mirrors.ustc.edu.cn" },
 });
 assert.deepEqual(request(npm + "?t=1&download=1", {
@@ -223,8 +227,14 @@ assert.equal(entry("/go/golang.org/x/mod/@latest").response.headers.Location, "h
 assert.deepEqual(JSON.parse(entry("/cargo/config.json").response.body), { dl: "https://rsproxy.cn/api/v1/crates" });
 assert.equal(entry("/cargo/config.json", "HEAD").response.body, "");
 assert.deepEqual(entry("/proxy/pypi/" + wheel, "GET", { Range: "bytes=0-15", "X-Internal": "drop" }), {
-  url: "https://" + tuna + "pypi/web/" + wheel, headers: { Host: "mirrors.tuna.tsinghua.edu.cn", Range: "bytes=0-15" },
+  url: "https://" + tuna + "pypi/web/" + wheel, headers: { Range: "bytes=0-15" },
 });
+// A real HTTP/2 request from Surge provides no Host. Preserve that distinction.
+for (const headers of [{ accept: "text/html" }, { ":authority": "pypi.org", accept: "text/html" }]) {
+  assert.deepEqual(packaged("https://pypi.org/simple/requests/", undefined, "GET", headers), {
+    url: "https://" + tuna + "pypi/web/simple/requests/", headers: { accept: "text/html" },
+  });
+}
 for (const [name, mount] of Object.entries(aliases)) {
   const sample = samples.find(([source]) => source.startsWith(mount + "/"));
   assert(sample, "Missing example for /" + name + "/");
