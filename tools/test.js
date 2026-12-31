@@ -224,6 +224,43 @@ assert.equal(entry("/npm/lodash", "HEAD").response.headers.Location, "https://re
 assert.equal(entry("/npm/@types%2fnode").response.headers.Location, "https://registry.npmmirror.com/@types%2fnode");
 assert.equal(entry("/pypi/").response.headers.Location, "https://" + tuna + "pypi/web/simple/");
 assert.equal(entry("/go/golang.org/x/mod/@latest").response.headers.Location, "https://goproxy.cn/golang.org/x/mod/@latest");
+const escapedModule = "github.com/!sher!clock!holmes/webpush-go";
+const goDownload = escapedModule + "/@v/v1.4.0.zip";
+const goLookup = "sumdb/sum.golang.org/lookup/" + escapedModule + "@v1.4.0";
+for (const canonical of [goDownload, goLookup, escapedModule + "/@v/v1.4.0-!r!c1.info"]) {
+  for (const spelling of [canonical, canonical.replaceAll("!", "%21")]) {
+    const url = "https://goproxy.cn/" + canonical;
+    assert.equal(request("https://proxy.golang.org/" + spelling).url, url);
+    assert.equal(packaged("https://proxy.golang.org/" + spelling).url, url);
+    for (const mount of ["/go/", "/proxy.golang.org/"]) {
+      assert.equal(entry(mount + spelling).response.headers.Location, url);
+      assert.equal(entry("/proxy" + mount + spelling).url, url);
+      assert.equal(packaged(base + mount + spelling, "gateway:" + custom).response.headers.Location, url);
+    }
+  }
+}
+for (const pathname of [
+  "/go/github.com/%21Sher/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21%21sher/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%2521sher/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21sher/../webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21sher/%2e%2e/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21sher%2fwebpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21sher%00/webpush-go/@v/v1.4.0.zip",
+  "/go/github.com/%21sher/webpush-go/@v/v1.4.0.zip?token=secret",
+  "/go/github.com/%21sher/webpush-go/@v/v1.4.0.zip#fragment",
+  "/go/sumdb/sum.golang.org/tile/%21sher",
+  "/go/169.254.169.254/%21sher/@v/v1.4.0.zip",
+  "/npm/%21sher", "/pypi/packages/%21sher", "/proxy/localhost/%21sher",
+]) {
+  const result = entry(pathname);
+  assert([400, 404].includes(result.response.status), pathname);
+  assert(!result.url && !result.response.headers.Location, pathname);
+}
+assert.deepEqual(request("https://pypi.org/packages/%21sher"), {});
+assert.deepEqual(request("https://proxy.golang.org/github.com/%21sher/webpush-go/@v/v1.4.0.zip", { Authorization: "private" }), {});
+assert.equal(entry("/go/" + goDownload.replaceAll("!", "%21"), "GET", { Authorization: "private" }).response.status, 400);
 assert.deepEqual(JSON.parse(entry("/cargo/config.json").response.body), { dl: "https://rsproxy.cn/api/v1/crates" });
 assert.equal(entry("/cargo/config.json", "HEAD").response.body, "");
 assert.deepEqual(entry("/proxy/pypi/" + wheel, "GET", { Range: "bytes=0-15", "X-Internal": "drop" }), {
